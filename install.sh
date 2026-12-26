@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# PHOTOPSIA installer. Per-user (no root except for pacman), never touches ~/.config/cava.
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
