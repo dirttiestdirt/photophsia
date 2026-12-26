@@ -45,33 +45,33 @@ def log(msg: str) -> None:
 
 DEFAULTS = {
     # placement
-    "position": "bottom",      # bottom | top | center
-    "layer": "bottom",         # background | bottom | top | overlay
-    "margin": 0,               # px between the visualizer baseline and the screen edge (0 = flush with the bottom)
-    "monitor": "",             # connector name such as DP-1; empty = compositor default
+    "position": "bottom",      
+    "layer": "bottom",        
+    "margin": 0,               
+    "monitor": "",          
     # bars
-    "fullwidth": True,         # stretch across the whole screen edge (bars share the width evenly)
-    "bars": 192,               # even number; in fullwidth mode bar_width:bar_gap only sets the ratio
+    "fullwidth": True,        
+    "bars": 192,              
     "bar_width": 3,
     "bar_gap": 7,
-    "height": 300,             # height of a full-scale bar in px
-    "min_height": 3,           # idle dot height in px
+    "height": 300,
+    "min_height": 3,
     "rounded": True,
     # light
-    "bloom": 1.0,              # 0 disables the glow layers entirely
-    "bloom_radius": 1.0,       # scales how far the glow spreads
+    "bloom": 1.0,            
+    "bloom_radius": 1.0,    
     "peak_caps": True,
-    "tint": 0.35,              # 0 = neutral white everywhere, 1 = cooler low end
+    "tint": 0.35,             
     # motion
-    "attack": 55.0,            # how fast bars chase rising audio (1/s)
-    "fall": 11.0,              # fall acceleration; higher = snappier drop
-    "idle_fade": True,         # dim the whole thing after ~3 s of silence
+    "attack": 55.0,            
+    "fall": 11.0,          
+    "idle_fade": True,     
     "idle_opacity": 0.22,
-    "fps": 0,                  # 0 = follow the display refresh rate; otherwise cap
+    "fps": 0,                
     # system
     "cava": "cava",
     "cava_base_config": "~/.config/cava/config_base",
-    "renderer": "ngl",         # ngl | vulkan | cairo | auto (GTK renderer)
+    "renderer": "ngl",    
 }
 
 _CHOICES = {
@@ -134,8 +134,8 @@ def _sanitize(cfg: dict) -> dict:
     return cfg
 
 
-BLOOM_R1 = 30.0   # wide halo blur radius (px at bloom_radius = 1)
-BLOOM_R2 = 8.0    # tight glow blur radius
+BLOOM_R1 = 30.0  
+BLOOM_R2 = 8.0   
 
 
 def compute_layout(cfg: dict) -> dict:
@@ -196,7 +196,7 @@ def build_cava_config(cfg: dict, out_path: str = DERIVED_CAVA_CONFIG):
             cp.remove_section(sec)
     if not cp.has_section("general"):
         cp.add_section("general")
-    for key in ("bar_width", "bar_spacing"):  # ncurses-only
+    for key in ("bar_width", "bar_spacing"):
         cp.remove_option("general", key)
     cp.set("general", "bars", str(cfg["bars"]))
     if not cp.has_option("general", "framerate"):
@@ -231,7 +231,7 @@ def build_cava_config(cfg: dict, out_path: str = DERIVED_CAVA_CONFIG):
 def _set_pdeathsig() -> None:
     """Make CAVA die with us, even if we are SIGKILLed."""
     try:
-        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)
     except Exception:
         pass
 
@@ -239,7 +239,7 @@ def _set_pdeathsig() -> None:
 class CavaSource:
     """Runs `cava` with raw ASCII output and exposes the newest frame as floats in 0..1."""
 
-    STALE_AFTER = 0.6  # seconds without a frame -> report silence so bars fall
+    STALE_AFTER = 0.6  
 
     def __init__(self, cfg: dict):
         self.cfg = cfg
@@ -363,7 +363,7 @@ class DemoSource:
         swell = 0.70 + 0.30 * math.sin(t * 0.45)
         out = []
         for i in range(n):
-            d = abs(i - mid) / mid                              # 0 = bass, 1 = treble
+            d = abs(i - mid) / mid                           # 0 - Bass | 1 - Treble
             tilt = 0.92 - 0.50 * d ** 0.8
             body = 0.30 + 0.42 * (0.5 + 0.5 * math.sin(t * 2.3 + d * 7.0 + 0.8 * math.sin(t * 0.7) + (0.25 if i < n // 2 else 0.0)))
             v = tilt * body * swell
