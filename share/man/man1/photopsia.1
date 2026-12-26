@@ -1,0 +1,70 @@
+.TH PHOTOPSIA 1 "2026" "photopsia 1.1.0" "User Commands"
+.SH NAME
+photopsia \- glowing white audio visualizer for Wayland, powered by CAVA
+.SH SYNOPSIS
+.B photopsia
+[\fICOMMAND\fR] [\fIOPTIONS\fR]
+.SH DESCRIPTION
+PHOTOPSIA draws the spectrum produced by
+.BR cava (1)
+as a transparent, GPU-blurred, glowing overlay using GTK4 and the wlr-layer-shell protocol (Hyprland, Sway and other wlroots-style compositors).
+Smoothing, EQ, sensitivity and input source are inherited, read-only, from your CAVA config (by default ~/.config/cava/config_base).
+.SH COMMANDS
+.TP
+.B toggle
+Start if hidden, stop if running. This is the default when no command is given.
+.TP
+.B start, stop, restart, status
+Control the background process. Extra options after \fBstart\fR are passed to the renderer.
+.TP
+.B test
+Show an 8 second synthetic animation (no audio needed).
+.TP
+.B doctor
+Check dependencies, your CAVA config and whether audio reaches CAVA.
+.TP
+.B run
+Run in the foreground with logs on the terminal.
+.TP
+.B config
+Open (or print the path of) the configuration file.
+.TP
+.B reset-config
+Back up the configuration file and restore the current defaults.
+.TP
+.B hypr
+Print optional Hyprland keybind, autostart and layer-rule snippets.
+.TP
+.B log, version, help
+Show the log, the version, or usage.
+.SH OPTIONS
+.TP
+.BI \-\-layer " LAYER"
+background, bottom, top or overlay.
+.TP
+.BI \-\-position " POS"
+bottom, top or center.
+.TP
+.BR \-\-fullwidth ", " \-\-no\-fullwidth
+Stretch across the whole screen edge, or draw a compact block.
+.TP
+.BI \-\-monitor " NAME"
+Output connector, for example DP-1.
+.TP
+.BI \-\-bars " N" ", " \-\-height " PX"
+Bar count and full-scale bar height.
+.TP
+.B \-\-demo
+Use a synthetic signal instead of CAVA.
+.TP
+.B \-\-windowed
+Debug: use a normal window instead of a layer-shell surface.
+.SH FILES
+.TP
+.I ~/.config/photopsia/photopsia.conf
+User configuration.
+.TP
+.I ~/.cache/photopsia/
+Log and the generated raw-output CAVA config.
+.SH SEE ALSO
+.BR cava (1)

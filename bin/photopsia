@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# PHOTOPSIA launcher: one command to show, hide and diagnose the visualizer.
+set -u
+
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+HERE="$(dirname "$SELF")"
+APP_DIR=""
+for d in "$HERE/../share/photopsia" "$HERE" "${XDG_DATA_HOME:-$HOME/.local/share}/photopsia"; do
+  if [[ -f "$d/photopsia.py" ]]; then APP_DIR="$(cd "$d" && pwd)"; break; fi
+done
+[[ -n "$APP_DIR" ]] || { echo "photopsia: cannot find its program files" >&2; exit 1; }
+PY="${PHOTOPSIA_PYTHON:-python3}"
+PIDFILE="${XDG_RUNTIME_DIR:-/tmp}/photopsia.pid"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/photopsia"
+LOG="$CACHE/photopsia.log"
+CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/photopsia"
+CONF="$CONF_DIR/photopsia.conf"
+
+usage() {
+cat <<'EOF'
+PHOTOPSIA - glowing white CAVA visualizer
+
+  photopsia              toggle: start it if hidden, stop it if running
+  photopsia start        start in the background   (extra flags are passed through)
+  photopsia stop         stop it
+  photopsia restart      stop + start (use after editing the config)
+  photopsia status       show whether it is running
+  photopsia test         8 s synthetic animation: checks rendering + transparency, no audio needed
+  photopsia doctor       check dependencies, your CAVA config and that audio reaches CAVA
+  photopsia run          run in the foreground with logs in this terminal
+  photopsia config       edit ~/.config/photopsia/photopsia.conf
+  photopsia reset-config back up your config and restore the current defaults
+  photopsia hypr         print optional Hyprland keybind / autostart / layer-rule snippets
+  photopsia log          show the log
+
+Useful flags: --layer top|bottom|background|overlay   --position bottom|top|center
+              --monitor DP-1   --bars 64   --height 300   --demo   --windowed
+EOF
+}
+
+running_pid() {
+  local pid
+  [[ -r "$PIDFILE" ]] || return 1
+  pid="$(<"$PIDFILE")"
+  [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+  [[ -r "/proc/$pid/cmdline" ]] || return 1
+  tr '\0' ' ' <"/proc/$pid/cmdline" | grep -q 'photopsia\.py' || return 1
+  echo "$pid"
+}
+
+notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a PHOTOPSIA "PHOTOPSIA" "$1" || true; }
+
+cmd_start() {
+  local pid
+  if pid="$(running_pid)"; then echo "PHOTOPSIA is already running (pid $pid)"; return 0; fi
+  mkdir -p "$CACHE"; : >"$LOG"
+  setsid -f "$PY" "$APP_DIR/photopsia.py" "$@" >>"$LOG" 2>&1 </dev/null
+  :
+  for _ in $(seq 1 50); do
+    sleep 0.1
+    if pid="$(running_pid)"; then
+      sleep 0.5
+      if running_pid >/dev/null; then echo "PHOTOPSIA started (pid $pid)"; return 0; fi
+      break
+    fi
+  done
+  local why; why="$(grep -v -i 'dbus' "$LOG" | tail -n 4)"
+  echo "PHOTOPSIA failed to start. Last log lines:" >&2
+  echo "$why" >&2
+  echo "Run 'photopsia doctor' for a full check." >&2
+  notify "Failed to start: ${why##*$'\n'}"
+  return 1
+}
+
+cmd_stop() {
+  local pid
+  if ! pid="$(running_pid)"; then echo "PHOTOPSIA is not running"; return 0; fi
+  kill -TERM "$pid" 2>/dev/null
+  for _ in $(seq 1 30); do sleep 0.1; kill -0 "$pid" 2>/dev/null || break; done
+  kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null
+  rm -f "$PIDFILE"
+  echo "PHOTOPSIA stopped"
+}
+
+cmd_test() {
+  local was=0
+  running_pid >/dev/null && was=1
+  (( was )) && cmd_stop
+  echo "Showing an 8-second synthetic animation (no audio needed)..."
+  "$PY" "$APP_DIR/photopsia.py" --demo --duration 8 "$@" 2> >(grep -v -i dbus >&2)
+  local rc=$?
+  (( was )) && cmd_start
+  return $rc
+}
+
+ensure_config() {
+  mkdir -p "$CONF_DIR"
+  [[ -f "$CONF" ]] || install -m 644 "$APP_DIR/photopsia.conf.default" "$CONF"
+}
+
+cmd_reset_config() {
+  mkdir -p "$CONF_DIR"
+  if [[ -f "$CONF" ]]; then cp "$CONF" "$CONF.bak.$(date +%s)" && echo "backed up your old config next to it (photopsia.conf.bak.*)"; fi
+  install -m 644 "$APP_DIR/photopsia.conf.default" "$CONF" && echo "restored defaults: $CONF"
+}
+
+cmd_hypr() {
+cat <<'EOF'
+# Optional. PHOTOPSIA never edits your Hyprland config; paste what you want.
+# Hyprland config format depends on your version (check: hyprctl version).
+
+## Hyprland <= 0.54 (hyprlang)
+bind = SUPER, V, exec, photopsia           # toggle with Super+V
+exec-once = photopsia start                # autostart
+layerrule = match:namespace photopsia, no_anim on   # no slide/fade when it appears
+
+## Hyprland >= 0.55 (Lua config)
+hl.bind("SUPER + V", function() hl.dispatch(hl.dsp.exec_cmd("photopsia")) end)
+hl.layer_rule({ match = { namespace = "photopsia" }, no_anim = true })
+-- autostart: use your config's startup mechanism to run:  photopsia start
+
+# Do NOT add a blur rule for 'photopsia': the glow is already drawn by PHOTOPSIA itself.
+EOF
+}
+
+case "${1:-toggle}" in
+  toggle)        shift 2>/dev/null; if running_pid >/dev/null; then cmd_stop; else cmd_start "$@"; fi ;;
+  start)         shift; cmd_start "$@" ;;
+  stop)          cmd_stop ;;
+  restart)       shift; cmd_stop; cmd_start "$@" ;;
+  status)        if pid="$(running_pid)"; then echo "PHOTOPSIA is running (pid $pid)"; else echo "PHOTOPSIA is not running"; exit 1; fi ;;
+  test)          shift; cmd_test "$@" ;;
+  doctor)        shift; exec "$PY" "$APP_DIR/photopsia_core.py" --doctor "$@" ;;
+  run)           shift; exec "$PY" "$APP_DIR/photopsia.py" "$@" ;;
+  config)        ensure_config; if [[ -n "${VISUAL:-${EDITOR:-}}" ]]; then exec ${VISUAL:-$EDITOR} "$CONF"; else echo "$CONF"; fi ;;
+  reset-config)  cmd_reset_config ;;
+  hypr)          cmd_hypr ;;
+  log)           if [[ -f "$LOG" ]]; then grep -v -i dbus "$LOG"; else echo "no log yet"; fi ;;
+  version|-V|--version) "$PY" "$APP_DIR/photopsia_core.py" --version ;;
+  help|-h|--help) usage ;;
+  --*)           if running_pid >/dev/null; then cmd_stop; else cmd_start "$@"; fi ;;
+  *)             echo "unknown command: $1" >&2; usage >&2; exit 2 ;;
+esac

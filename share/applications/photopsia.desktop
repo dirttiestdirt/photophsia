@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PHOTOPSIA
+GenericName=Audio Visualizer
+Comment=Glowing white audio visualizer (toggle on/off)
+Exec=photopsia toggle
+Icon=audio-x-generic
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=cava;visualizer;spectrum;audio;

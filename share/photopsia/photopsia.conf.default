@@ -1,0 +1,37 @@
+# PHOTOPSIA configuration. Everything is optional; delete a line to get its default.
+# After editing, apply with:  photopsia restart
+[photopsia]
+
+# ---- placement ----------------------------------------------------------------
+position     = bottom     # bottom | top | center
+layer        = bottom     # bottom = desktop widget (behind windows, above wallpaper)
+                          # top / overlay = floats above your windows
+margin       = 0          # px between the bars' baseline and the screen edge
+monitor      =            # connector name, e.g. DP-1 (see: hyprctl monitors); empty = compositor's choice
+
+# ---- bars ---------------------------------------------------------------------
+fullwidth    = true       # spread across the whole screen edge; false = compact block in the middle
+bars         = 192        # even number. CAVA is asked for exactly this many
+bar_width    = 3          # px (fullwidth: only the bar:gap ratio matters)
+bar_gap      = 7          # px
+height       = 300        # px height of a full-scale bar
+min_height   = 3          # px height of the idle dots
+rounded      = true
+
+# ---- light --------------------------------------------------------------------
+bloom        = 1.0        # overall glow strength; 0 turns the glow layers off (cheapest)
+bloom_radius = 1.0        # how far the glow spreads
+peak_caps    = true       # small floating peak markers
+tint         = 0.35       # 0 = neutral white, 1 = cooler low end (bars still end in pure white)
+
+# ---- motion -------------------------------------------------------------------
+attack       = 55         # how fast bars chase rising audio
+fall         = 11         # fall acceleration; higher = snappier drop
+idle_fade    = true       # dim everything after ~3 s of silence
+idle_opacity = 0.22
+fps          = 0          # 0 = follow the display refresh rate (vsync). Or cap, e.g. 90
+
+# ---- system -------------------------------------------------------------------
+cava             = cava
+cava_base_config = ~/.config/cava/config_base   # read-only; smoothing/EQ/input are inherited from it
+renderer         = ngl    # GTK renderer: ngl | vulkan | cairo | auto. Try cairo if you ever see glitches
