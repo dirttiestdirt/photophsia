@@ -26,7 +26,7 @@ Arch: `sudo pacman -S cava gtk4 gtk4-layer-shell python python-gobject python-ca
 **Guided (recommended): per-user, no root except for pacman**
 
     git clone https://github.com/dirttiestdirt/photopsia && cd photopsia
-    ./install.sh
+    bash install.sh
 
 It inspects your system and offers to Install missing packages `~/.config/cava` before and after to prove it is
 untouched. It installs to `~/.local`, then runs an audio check and an 8 second render test.
